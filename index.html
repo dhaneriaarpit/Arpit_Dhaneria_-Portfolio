@@ -188,6 +188,12 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .card .metric b { display: block; font: 800 1.6rem/1 var(--display); color: var(--ember); font-variant-numeric: tabular-nums; }
 .card .tags { margin-top: auto; padding-top: 6px; color: var(--sand); }
 
+.card .go { display: flex; flex-wrap: wrap; gap: 10px; }
+.card .go a { font: 500 .82rem/1 var(--mono); padding: 13px 16px 12px; border-radius: 4px; text-decoration: none; border: 1px solid rgba(241, 236, 230, .35); color: var(--cream); transition: background .2s, border-color .2s; }
+.card .go a:hover { border-color: var(--cream); }
+.card .go a.main { background: var(--orange); border-color: var(--orange); color: var(--paper); }
+.card .go a.main:hover { background: #c01218; border-color: #c01218; }
+
 /* ---------- contact ---------- */
 .contact { background: var(--charcoal); color: var(--cream); border-top: 1px solid rgba(241, 236, 230, .08); }
 .contact .wrap { padding-block: clamp(64px, 9vw, 120px) clamp(28px, 4vw, 44px); }
@@ -314,9 +320,19 @@ button.link { background: none; border: 0; border-bottom: 1px solid rgba(241, 23
     <div class="wrap">
       <div class="sec-head">
         <div><p class="eyebrow">Selected work</p><h2 style="margin-top:14px">Projects</h2></div>
-        <p>Forecasting, audio classification and pricing models, from data pipeline to the result someone reads.</p>
+        <p>Invoice checking, forecasting, audio classification and pricing models, from data pipeline to the result someone reads.</p>
       </div>
       <div class="cards">
+        <article class="card wide">
+          <div class="cover"><canvas data-cover="invoice" aria-hidden="true"></canvas><span class="label">Agreed price vs. billed price</span></div>
+          <div class="body">
+            <h3>Smart Invoice Checker</h3>
+            <p>Reads a business chat, finds the price both sides agreed to, and checks every invoice against it. A text classifier separates confirmed deals from prices that were only discussed, and unclear ones go to a person.</p>
+            <div class="metric"><span><b>90%</b>on synthetic test chats</span><span><b>76%</b>keyword search, same chats</span></div>
+            <div class="go"><a class="main" href="https://arpit-invoice-checker.streamlit.app" target="_blank" rel="noopener">Open live app ↗</a><a href="https://github.com/dhaneriaarpit/1smart-invoice-checker" target="_blank" rel="noopener">View code ↗</a></div>
+            <ul class="tags"><li>Python</li><li>scikit-learn</li><li>NLP</li><li>Pandas</li><li>SQLite</li><li>Streamlit</li></ul>
+          </div>
+        </article>
         <article class="card wide">
           <div class="cover"><canvas data-cover="aqi" aria-hidden="true"></canvas><span class="label">72-hour AQI forecast</span></div>
           <div class="body">
@@ -396,6 +412,29 @@ button.link { background: none; border: 0; border-bottom: 1px solid rgba(241, 23
   }
   function grid(x, w, h, step) { x.strokeStyle = C.grid; x.lineWidth = 1; for (var gx = step; gx < w; gx += step) { x.beginPath(); x.moveTo(gx + .5, 0); x.lineTo(gx + .5, h); x.stroke(); } for (var gy = step; gy < h; gy += step) { x.beginPath(); x.moveTo(0, gy + .5); x.lineTo(w, gy + .5); x.stroke(); } }
   var draw = {
+    invoice: function (cv) {
+      var s = setup(cv), x = s.x, w = s.w, h = s.h; grid(x, w, h, 40);
+      var pad = { l: 58, r: 24, t: 62, b: 44 }, cw = w - pad.l - pad.r, ch = h - pad.t - pad.b;
+      var X = function (d) { return pad.l + cw * d / 30; }, Y = function (p) { return pad.t + ch * (102 - p) / 15; };
+      var mono = function (size) { x.font = "500 " + size + "px 'JetBrains Mono', monospace"; };
+      // overcharge gap between the bill and the agreed price
+      x.fillStyle = "rgba(224,52,58,0.20)"; x.fillRect(X(20) - 17, Y(100), 34, Y(95) - Y(100));
+      // agreed price: 100, then 95 from 10 March
+      x.strokeStyle = C.sand; x.lineWidth = 2.5; x.beginPath(); x.moveTo(X(0), Y(100)); x.lineTo(X(10), Y(100)); x.lineTo(X(10), Y(95)); x.lineTo(X(30), Y(95)); x.stroke();
+      x.fillStyle = C.sand; [[0, 100], [10, 95]].forEach(function (p) { x.beginPath(); x.arc(X(p[0]), Y(p[1]), 5, 0, 7); x.fill(); });
+      // price that was only discussed
+      x.setLineDash([4, 4]); x.strokeStyle = C.dim; x.lineWidth = 1.5; x.beginPath(); x.arc(X(15), Y(90), 6, 0, 7); x.stroke(); x.setLineDash([]);
+      // the bill
+      x.fillStyle = C.ember; x.beginPath(); x.arc(X(20), Y(100), 7, 0, 7); x.fill();
+      mono(11); x.textBaseline = "alphabetic"; x.fillStyle = C.cream;
+      x.fillText("“OK, ₹95 is final”", X(10) - 2, Y(95) + 24);
+      x.fillStyle = "rgba(241,236,230,0.6)"; x.fillText("₹90 only asked", X(15) + 14, Y(90) + 4);
+      x.fillStyle = C.cream; x.fillText("Billed at ₹100", X(20) - 17, Y(100) - 16);
+      x.font = "800 22px Archivo, 'Arial Narrow', sans-serif"; x.fillText("+₹3,000", X(20) + 28, (Y(100) + Y(95)) / 2 + 8);
+      mono(10); x.fillStyle = "rgba(241,236,230,0.55)";
+      [100, 95, 90].forEach(function (p) { x.fillText("₹" + p, 18, Y(p) + 4); });
+      x.fillText("1 MAR", X(0), h - 16); x.fillText("10 MAR", X(10) - 18, h - 16); x.fillText("20 MAR", X(20) - 18, h - 16);
+    },
     aqi: function (cv) {
       var s = setup(cv), x = s.x, w = s.w, h = s.h, R = rng(7); grid(x, w, h, 40);
       var pad = { l: 20, r: 20, t: 46, b: 30 }, cw = w - pad.l - pad.r, ch = h - pad.t - pad.b;
